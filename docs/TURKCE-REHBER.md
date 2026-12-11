@@ -46,7 +46,7 @@ docker compose ps
 
 ## 3. Beş dakikada göster
 
-Sunumdan önce `python demo/run.py` komutunu çalıştır. Yönetici parolasını sorar, sentetik verilerle dokuz işi dener ve her şey yolundaysa `9/9 passed` yazar. Port `8080` değilse önce `$env:FORGE_URL = "http://127.0.0.1:8081"` gibi kendi adresini ver. Dakika dakika akış için [demo planına](DEMO.md) bak.
+Sunumdan önce `python demo/run.py` komutunu çalıştır. Yönetici parolasını sorar, sentetik verilerle dokuz işi dener ve her şey yolundaysa `9/9 passed` yazar. Port `8080` değilse önce `$env:FORGE_URL = "http://127.0.0.1:8081"` gibi kendi adresini ver. Video kaydı için [iki dakikalık çekim ve konuşma planına](DEMO-2-DAKIKA.md), daha kapsamlı bir sunum için [beş dakikalık demoya](DEMO.md) bak.
 
 1. **Workflows → Email classification** seç. Hazır iade örneğini değiştirmeden **Run workflow** düğmesine bas.
 2. **Executions** ekranında satırın tamamlanmasını bekle. Gerekirse **Refresh**'e bas. **View → Result** altında `billing` kategorisini ve özeti göster. Çıktı, iade kararını verecek kişi veya bağlı süreç için veri sağlar.

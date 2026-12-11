@@ -1,10 +1,19 @@
 # Automation Forge
 
-Automation Forge is an MIT-licensed, self-hosted toolkit for delivering business automations. It combines a FastAPI API, PostgreSQL, Celery and Redis, a React console, and n8n workflow examples. Each deployment serves a single client or trusted team.
+Automation Forge is a self-hosted toolkit for building business automations on a reusable foundation. It can classify a support email, extract fields from a scanned invoice, or turn a spreadsheet into a report. The same dashboard, API, and background workers handle all ten workflows.
 
-It runs offline by default, using keyword rules, labeled-field extraction and local OCR. Language models are optional.
+[2 dakikalık Türkçe demo](docs/DEMO-2-DAKIKA.md) · [Türkçe kurulum ve proje rehberi](docs/TURKCE-REHBER.md) · [Release v0.1.0](https://github.com/ahmet-erduran/automation-forge/tree/v0.1.0)
 
-[Five-minute demo](docs/DEMO.md) · [Türkçe başlangıç ve sunum rehberi](docs/TURKCE-REHBER.md)
+![Automation Forge execution history and structured fields extracted from a synthetic invoice with OCR](docs/images/invoice-demo.png)
+
+## What you can do
+
+- **Run ten workflows.** Classify and summarize email, extract invoices, triage support tickets, report on Excel or CSV files, monitor websites, aggregate RSS and Atom feeds, process forms, qualify CRM leads, summarize meetings, and extract structured JSON from documents.
+- **Work from the dashboard, API, or n8n.** Run jobs, inspect input and configuration snapshots, download results, and review errors, token usage, and estimated costs.
+- **Start offline.** The default mock mode uses local rules and OCR. Optional providers include OpenAI-compatible APIs, Anthropic, Gemini, and Ollama.
+- **Keep outbound actions under review.** An administrator reviews the submitted data and destination, then approves each model request or outbound form delivery. Each installation serves one client or trusted team.
+
+See the [workflow catalog](docs/WORKFLOWS.md) for sample inputs and outputs, or follow the [five-minute walkthrough](docs/DEMO.md).
 
 ## Quick start
 
@@ -17,10 +26,28 @@ It runs offline by default, using keyword rules, labeled-field extraction and lo
    docker compose exec api python -m forge.cli user-add admin --role admin
    ```
 
-4. Sign in at [http://127.0.0.1:8080](http://127.0.0.1:8080). Open **Workflows**, select **Email classification**, and run the example. Open **Executions**, refresh as needed, and view or download its result. `python demo/run.py` checks nine synthetic jobs at once. The invoice and report editors also accept local file uploads.
+4. Sign in at [http://127.0.0.1:8080](http://127.0.0.1:8080). Open **Workflows**, select **Email classification**, and run the example. The dashboard opens **Executions** automatically. Use **Refresh** if the job is still running, then choose **View** to inspect or download the result. `python demo/run.py` checks nine synthetic jobs at once. The invoice and report editors also accept local file uploads.
 5. Open the [API docs](http://127.0.0.1:8080/docs), the [OpenAPI document](http://127.0.0.1:8080/openapi.json), or the [readiness endpoint](http://127.0.0.1:8080/api/health/ready).
 
 Run `docker compose logs -f api worker scheduler` to follow workflow events and `docker compose down` to stop the local stack while retaining database volumes. The application runs migrations before serving requests. On a persistent installation, back up PostgreSQL before upgrading.
+
+## Architecture
+
+The React and TypeScript dashboard and external integrations submit jobs through FastAPI. PostgreSQL stores jobs, approvals, configuration snapshots, and results. Celery workers consume jobs from Redis and write results to PostgreSQL. Celery Beat schedules dispatch and recovery. Workflow handlers use local processing or the configured integration. Docker Compose starts the services and runs Alembic migrations.
+
+```mermaid
+flowchart LR
+    UI["React dashboard"] --> API["FastAPI"]
+    N8N["n8n or HTTP clients"] --> API
+    API --> DB[("PostgreSQL")]
+    API --> Queue[("Redis")]
+    Beat["Celery Beat"] --> Queue
+    Queue --> Worker["Celery worker"]
+    Worker --> DB
+    Worker --> Workflows["Templates, OCR and approved integrations"]
+```
+
+[Architecture and dispatch details](ARCHITECTURE.md) · [Operations runbook](ops/README.md)
 
 ## Roles and approvals
 

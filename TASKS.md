@@ -32,6 +32,8 @@ Python 3.12.16 was installed into the workspace. A dependency audit prompted an 
 - [x] Run 85 fast tests, 5 Compose tests and 2 browser tests on the fixed build.
 - [x] Add a scripted demo, a tested recovery procedure and a [release checklist](docs/RELEASE_CHECKLIST.md).
 - [x] Restrict API ingress to the dashboard and its private Unix socket. Verify client-IP attribution, five HTTP and five HTTPS service tests, and two TLS browser tests.
-- [ ] Merge the audit branch, confirm CI on GitHub and tag `v0.1.0`.
+- [x] Fast-forward the audit branch to main and push the `v0.1.0` tag after all three GitHub Actions jobs pass in [run 48810047090](https://github.com/ahmet-erduran/automation-forge/actions/runs/48810047090).
+- [x] Recheck all ten workflows in an isolated local Compose stack. Verify website changes, RSS and Atom deduplication, one HTTPS fixture delivery after approval, and a ticket result in the browser. Run 85 non-service tests and 5 Compose tests.
+- [x] Prepare a two-minute Turkish demo and GitHub README. Rehearse email classification, scanned PDF extraction, JSON download, and mock usage in a browser with synthetic data.
 - [ ] Add a way to reject pending approvals and to disable accounts.
 - [ ] Run website and feed workflows through the worker in CI.
