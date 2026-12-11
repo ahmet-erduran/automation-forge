@@ -47,6 +47,7 @@ ignore = ["B008"]
 
 [tool.mypy]
 python_version = "3.12"
+exclude = ["^ops/private/"]
 check_untyped_defs = true
 warn_unused_ignores = true
 

@@ -20,4 +20,5 @@ Python 3.12.16 was installed into the workspace. A dependency audit prompted an 
 - [x] Back up and upgrade the local mock-mode dashboard without losing the original email record.
 - [ ] Obtain authorized hosted credentials and client destinations for production acceptance.
 - [x] Verify one approved HTTPS form delivery to a dedicated local n8n workflow.
-- [ ] Run GitHub Actions on the authorized `forge-verification` branch.
+- [x] Run GitHub Actions on `forge-verification`. All three jobs passed in [run 48680132668](https://github.com/ahmet-erduran/automation-forge/actions/runs/48680132668).
+- [x] Verify the native Gemini adapter with one approved synthetic email on Gemini 3.1 Flash-Lite.

@@ -2,10 +2,11 @@ import json
 import time
 from dataclasses import dataclass
 from typing import Any, Protocol
+from urllib.parse import quote
 
 import httpx
 
-from forge.config import Settings
+from forge.config import GEMINI_API_BASE, Settings
 from forge.errors import WorkflowError
 
 
@@ -51,6 +52,18 @@ class HttpProvider:
                 "max_tokens": config.llm_max_tokens,
                 "model": config.llm_model,
             }
+        elif config.provider == "gemini":
+            base = config.llm_url or GEMINI_API_BASE
+            url = f"{base.rstrip('/')}/models/{quote(config.llm_model, safe='')}:generateContent"
+            headers = {"x-goog-api-key": key}
+            body = {
+                "systemInstruction": {"parts": [{"text": instruction}]},
+                "contents": [{"role": "user", "parts": [{"text": content}]}],
+                "generationConfig": {
+                    "maxOutputTokens": config.llm_max_tokens,
+                    "responseMimeType": "application/json",
+                },
+            }
         elif config.provider == "ollama":
             base = config.llm_url or "http://localhost:11434"
             url = f"{base.rstrip('/')}/api/chat"
@@ -80,6 +93,16 @@ class HttpProvider:
                 )
                 usage = raw["usage"]
                 incoming, outgoing = usage["input_tokens"], usage["output_tokens"]
+            elif config.provider == "gemini":
+                parts = raw["candidates"][0]["content"]["parts"]
+                response_text = "".join(
+                    part.get("text", "") for part in parts if not part.get("thought")
+                )
+                usage = raw.get("usageMetadata") or {}
+                incoming = usage.get("promptTokenCount", 0)
+                outgoing = int(usage.get("candidatesTokenCount", 0)) + int(
+                    usage.get("thoughtsTokenCount", 0)
+                )
             elif config.provider == "ollama":
                 response_text = raw["message"]["content"]
                 incoming, outgoing = raw.get("prompt_eval_count", 0), raw.get("eval_count", 0)
@@ -105,14 +128,18 @@ class HttpProvider:
         return Completion(parsed if isinstance(parsed, dict) and parsed else {}, *tokens)
 
     def _post(self, url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
+        status = None
         for attempt in range(self.config.llm_retries + 1):
             try:
                 with self.client.stream(
                     "POST", url, headers=headers, json=body, timeout=self.config.llm_timeout
                 ) as response:
-                    if response.status_code not in {408, 429, 500, 502, 503, 504}:
+                    status = response.status_code
+                    if status not in {408, 429, 500, 502, 503, 504}:
                         if not response.is_success:
-                            raise WorkflowError("llm_http", "The provider rejected the request.")
+                            raise WorkflowError(
+                                "llm_http", f"The provider rejected the request (HTTP {status})."
+                            )
                         payload = bytearray()
                         for chunk in response.iter_bytes(chunk_size=65536):
                             payload.extend(chunk)
@@ -132,7 +159,8 @@ class HttpProvider:
                             )
                         return raw
             except httpx.TransportError:
-                pass
+                status = None
             if attempt < self.config.llm_retries:
                 time.sleep(0.5 * 2**attempt)
-        raise WorkflowError("llm_unavailable", "The provider remained unavailable after retries.")
+        reason = f"HTTP {status}" if status else "transport error"
+        raise WorkflowError("llm_unavailable", f"The provider was unavailable ({reason}).")

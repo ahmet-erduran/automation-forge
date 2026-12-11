@@ -68,6 +68,55 @@ def test_http_contracts(name, suffix, header, envelope):
     assert (completion.input_tokens, completion.output_tokens) == (11, 7)
 
 
+def test_gemini_native_json_and_token_accounting():
+    config = Settings(
+        _env_file=None,
+        provider="gemini",
+        llm_model="fixture-model",
+        llm_api_key="fixture-key",
+        llm_max_tokens=128,
+        llm_retries=0,
+    )
+    calls = []
+
+    def respond(request):
+        calls.append(request)
+        assert request.url.host == "generativelanguage.googleapis.com"
+        assert request.url.path == "/v1beta/models/fixture-model:generateContent"
+        assert request.headers["x-goog-api-key"] == "fixture-key"
+        body = json.loads(request.content)
+        assert "Summarize" in body["systemInstruction"]["parts"][0]["text"]
+        assert body["generationConfig"] == {
+            "responseMimeType": "application/json",
+            "maxOutputTokens": 128,
+        }
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"text": "not the answer", "thought": True},
+                                {"text": ANSWER},
+                            ]
+                        }
+                    }
+                ],
+                "usageMetadata": {
+                    "promptTokenCount": 11,
+                    "candidatesTokenCount": 7,
+                    "thoughtsTokenCount": 3,
+                },
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        completion = HttpProvider(config, client).complete("Summarize", {"text": "fixture"})
+    assert len(calls) == 1 and completion.data == {"summary": "completed"}
+    assert (completion.input_tokens, completion.output_tokens) == (11, 10)
+
+
 @pytest.mark.parametrize(
     ("responses", "error", "count"),
     [

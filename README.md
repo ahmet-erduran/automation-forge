@@ -62,6 +62,7 @@ The API returns 202 and an execution ID. Poll for the result. Idempotency keys a
 | Mock | `FORGE_PROVIDER=mock` | Local deterministic processing, zero tokens and cost |
 | OpenAI-compatible | `FORGE_PROVIDER=openai`, `FORGE_LLM_MODEL`, `FORGE_LLM_API_KEY` | HTTPS base through `/v1` or the compatible gateway prefix. Forge appends `/chat/completions`. |
 | Anthropic | `FORGE_PROVIDER=anthropic`, `FORGE_LLM_MODEL`, `FORGE_LLM_API_KEY` | HTTPS base through `/v1`. Forge appends `/messages`. |
+| Gemini | `FORGE_PROVIDER=gemini`, `FORGE_LLM_MODEL`, `FORGE_LLM_API_KEY` | Native Google HTTPS `/v1beta` base. Forge appends `/models/{model}:generateContent` and counts reported thinking tokens as output usage. |
 | Ollama | `FORGE_PROVIDER=ollama`, `FORGE_LLM_MODEL` | Server origin. Forge appends `/api/chat`. Set `FORGE_LLM_URL` to a host reachable by the worker, such as `http://host.docker.internal:11434` on Docker Desktop when configured to accept that connection. |
 
 Set timeouts, retry count and output token limits through [the environment example](.env.example). Enter the provider's input and output prices in USD per million tokens to enable useful cost estimates. Prices default to zero and estimates use usage reported by the final provider response. A provider may bill timed-out or retried attempts separately. OpenAI-compatible servers must implement JSON object mode and accept `max_completion_tokens`. Select a compatible model before enabling production traffic.

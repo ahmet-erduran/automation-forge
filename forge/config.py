@@ -5,7 +5,8 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ProviderName = Literal["mock", "openai", "anthropic", "ollama"]
+ProviderName = Literal["mock", "openai", "anthropic", "gemini", "ollama"]
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 
 class Settings(BaseSettings):
@@ -57,7 +58,10 @@ class Settings(BaseSettings):
             raise ValueError("Remote LLM endpoints must use HTTPS")
         if self.provider != "mock" and not self.llm_model:
             raise ValueError("FORGE_LLM_MODEL is required for live providers")
-        if self.provider in {"openai", "anthropic"} and not self.llm_api_key.get_secret_value():
+        if (
+            self.provider in {"openai", "anthropic", "gemini"}
+            and not self.llm_api_key.get_secret_value()
+        ):
             raise ValueError("FORGE_LLM_API_KEY is required for the configured provider")
         return self
 

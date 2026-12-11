@@ -6,7 +6,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from forge import adapters
-from forge.config import Settings
+from forge.config import GEMINI_API_BASE, Settings
 from forge.errors import WorkflowError
 from forge.llm import Completion, HttpProvider, MockProvider, Provider
 from forge.workflows import files, sources, text
@@ -175,6 +175,7 @@ def provider_target(config: Settings) -> str:
     defaults = {
         "openai": "https://api.openai.com/v1",
         "anthropic": "https://api.anthropic.com/v1",
+        "gemini": GEMINI_API_BASE,
         "ollama": "http://localhost:11434",
     }
     return config.llm_url.rstrip("/") or defaults.get(config.provider, "")
