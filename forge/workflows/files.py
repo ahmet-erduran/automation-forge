@@ -19,6 +19,28 @@ from forge.errors import WorkflowError
 from forge.workflows.ocr import scan_pages
 from forge.workflows.text import Label, Strict
 
+# Possessive quantifiers keep matching linear on untrusted text with long whitespace runs.
+CURRENCY = r"(?:TL|(?!(?:VAT|TAX|GST|KDV|NET|DUE)\b)[A-Z]{3})"
+INVOICE_PATTERNS = {
+    "invoice_number": re.compile(
+        r"^(?:invoice|fatura)\s*+(?:number|numarası|no\.?|#)\s*+[:#-]?\s*+([\w/-]+)",
+        re.IGNORECASE | re.MULTILINE,
+    ),
+    "invoice_date": re.compile(
+        r"^(?:(?:invoice\s++)?date|(?:fatura\s++)?tarih[i]?)\s*+[:#-]\s*+([^\n]+)",
+        re.IGNORECASE | re.MULTILINE,
+    ),
+    "total": re.compile(
+        r"^(?:(?:grand\s++)?total(?:\s++due)?|(?:genel\s++)?toplam)"
+        r"(?:[^\S\n]++:?|:)\s*+"
+        rf"((?:{CURRENCY}[^\S\n]*+)?[$€£₺]?[^\S\n]*+[\d,.]*\d(?:[^\S\n]*+(?-i:{CURRENCY})\b)?)",
+        re.IGNORECASE | re.MULTILINE,
+    ),
+    "vendor": re.compile(
+        r"^(?:vendor|supplier|satıcı|tedarikçi)\s*+:\s*+([^\n]+)", re.IGNORECASE | re.MULTILINE
+    ),
+}
+
 Encoded = Annotated[str, StringConstraints(min_length=4, max_length=2_800_000)]
 
 
@@ -82,20 +104,12 @@ def invoice(data: InvoiceInput, config: InvoiceConfig) -> tuple[dict[str, Any], 
     extracted = "\n".join(page_texts)[:30_000]
     if not extracted.strip():
         raise WorkflowError("pdf_no_text", "The PDF has no readable text.")
-    patterns = {
-        "invoice_number": r"^(?:invoice|fatura)\s*(?:number|numarası|no\.?|#)\s*[:#-]?\s*([\w/-]+)",
-        "invoice_date": r"^(?:(?:invoice\s+)?date|(?:fatura\s+)?tarih[i]?)\s*[:#-]\s*([^\n]+)",
-        "total": (
-            r"^(?:(?:grand\s+)?total|(?:genel\s+)?toplam)\s*[: ]\s*"
-            r"((?:(?:[A-Z]{3}|TL)\s*)?[$€£₺]?\s*[\d,.]+(?:\s*(?:[A-Z]{3}|TL))?)"
-        ),
-        "vendor": r"^(?:vendor|supplier|satıcı|tedarikçi)\s*:\s*([^\n]+)",
-    }
-    result = {}
-    for key, pattern in patterns.items():
-        match = re.search(pattern, extracted, re.IGNORECASE | re.MULTILINE)
-        result[key] = match.group(1).strip()[:120] if match else None
-    return result, extracted
+    return invoice_fields(extracted), extracted
+
+
+def invoice_fields(extracted: str) -> dict[str, Any]:
+    matches = {key: pattern.search(extracted) for key, pattern in INVOICE_PATTERNS.items()}
+    return {key: match[1].strip()[:120] if match else None for key, match in matches.items()}
 
 
 def aggregate(rows: Iterable[Iterable[Any]], config: ReportConfig) -> dict[str, Any]:
@@ -151,12 +165,16 @@ def excel_rows(payload: bytes, sheet: str | None) -> Generator[Iterable[Any], No
         if sheet and sheet not in workbook.sheetnames:
             raise WorkflowError("xlsx_sheet", "The selected sheet does not exist.")
         worksheet = workbook[sheet] if sheet else workbook.worksheets[0]
-        # Cap worksheet width before materializing rows.
-        if worksheet.max_column is not None and worksheet.max_column > 100:
-            raise WorkflowError("xlsx_limits", "The worksheet has too many columns.")
-        if worksheet.max_column is None:
-            raise WorkflowError("xlsx_dimensions", "Save the workbook with worksheet dimensions.")
-        yield from worksheet.iter_rows(values_only=True)
+        # Exporters often declare a wrong range, which would silently drop rows and columns.
+        worksheet.reset_dimensions()
+        width = 0
+        for cells in worksheet.iter_rows(values_only=True):
+            row = list(cells)
+            while row and row[-1] is None:
+                row.pop()
+            if row:
+                width = width or len(row)
+                yield row + [None] * (width - len(row))
     finally:
         workbook.close()
 

@@ -35,22 +35,34 @@ class FeedConfig(Strict):
     contains: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
 
 
+HIDDEN = {"script", "style", "template"}
+HEAD_CONTENT = HIDDEN | {"base", "html", "link", "meta", "noscript", "title"}
+
+
 class VisibleText(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.hidden = 0
+        self.head = False
         self.parts: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in {"script", "style", "head", "template"}:
+        if tag in HIDDEN:
             self.hidden += 1
+        elif tag == "head":
+            self.head = True
+        elif tag not in HEAD_CONTENT and not self.hidden:
+            # HTML permits omitting </head>. Body content closes it implicitly.
+            self.head = False
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in {"script", "style", "head", "template"}:
+        if tag in HIDDEN:
             self.hidden = max(self.hidden - 1, 0)
+        elif tag == "head":
+            self.head = False
 
     def handle_data(self, data: str) -> None:
-        if not self.hidden and data.strip():
+        if not self.hidden and not self.head and data.strip():
             self.parts.append(data.strip())
 
 
@@ -60,6 +72,11 @@ def website(data: WebsiteInput, config: WebsiteConfig, content: bytes) -> dict[s
         parser.feed(content.decode("utf-8", errors="replace"))
         parser.close()
         normalized = " ".join(" ".join(parser.parts).split()).encode()
+        if not normalized:
+            raise WorkflowError(
+                "source_no_text",
+                "The page has no visible text. Set visible_text to false to compare its bytes.",
+            )
     else:
         normalized = content
     digest = hashlib.sha256(normalized).hexdigest()

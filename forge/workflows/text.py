@@ -8,6 +8,7 @@ from forge.errors import WorkflowError
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30_000)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Subject = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=998)]
 Fields = Annotated[dict[Label, Any], Field(min_length=1, max_length=50)]
 
 
@@ -28,7 +29,7 @@ class SummaryConfig(Strict):
 
 
 class EmailInput(Strict):
-    subject: Label
+    subject: Subject
     body: Text
 
 
@@ -45,7 +46,7 @@ class EmailConfig(SummaryConfig):
 
 
 class TicketInput(Strict):
-    title: Label
+    title: Subject
     description: Text
 
 

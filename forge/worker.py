@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 from celery import Celery
+from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -28,6 +29,8 @@ celery.conf.update(
     worker_prefetch_multiplier=1,
     broker_connection_retry_on_startup=True,
     broker_transport_options={"visibility_timeout": 600, "socket_timeout": 5},
+    # The soft limit fails a job cleanly. The hard limit covers code that cannot be interrupted.
+    task_soft_time_limit=120,
     task_time_limit=150,
     timezone="UTC",
     beat_schedule={"dispatch-ready-executions": {"task": "forge.dispatch", "schedule": 5.0}},
@@ -182,12 +185,23 @@ def execute(execution_id: str) -> None:
                 )
                 / 1_000_000,
             )
+            if not completion.applied:
+                fields.update(
+                    error_code="llm_ignored",
+                    error="The provider response had no usable fields. The local result was kept.",
+                )
     except WorkflowError as exc:
         fields.update(status="failed", error=str(exc), error_code=exc.code)
         if exc.code == "source_unavailable" and record.attempts < MAX_ATTEMPTS:
             fields.update(
                 status="queued", available_at=now() + timedelta(seconds=5 * 2**record.attempts)
             )
+    except SoftTimeLimitExceeded:
+        fields.update(
+            status="failed",
+            error="Execution exceeded its processing time limit.",
+            error_code="outcome_unknown" if record.approval else "time_limit",
+        )
     except Exception as exc:
         logger.error("Workflow raised %s", type(exc).__name__, extra={"execution_id": execution_id})
         fields.update(

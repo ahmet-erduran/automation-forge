@@ -1,4 +1,5 @@
 import json
+import re
 import time
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -15,6 +16,7 @@ class Completion:
     data: dict[str, Any]
     input_tokens: int
     output_tokens: int
+    applied: bool = True
 
 
 class Provider(Protocol):
@@ -122,7 +124,9 @@ class HttpProvider:
             ) from exc
         # Preserve usage even when the model produced an unusable object.
         try:
-            parsed = json.loads(response_text)
+            # Models without a JSON mode commonly wrap the object in a Markdown fence.
+            fenced = re.fullmatch(r"\s*```(?:json)?\s*(\{.*\})\s*```\s*", response_text, re.DOTALL)
+            parsed = json.loads(fenced[1] if fenced else response_text)
         except (ValueError, TypeError):
             parsed = None
         return Completion(parsed if isinstance(parsed, dict) and parsed else {}, *tokens)

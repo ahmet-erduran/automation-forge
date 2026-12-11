@@ -8,11 +8,14 @@ export type Execution = {
   id: string; workflow: string; status: string; requested_by: string;
   created_at: string; started_at: string | null; finished_at: string | null; redacted_at: string | null;
   approved_by: string | null; approved_at: string | null;
-  approval: Record<string, string> | null; attempts: number;
+  attempts: number;
   error: string | null; error_code: string | null; provider: string | null;
   input_tokens: number; output_tokens: number; estimated_cost_usd: number;
 };
-export type Detail = Execution & { payload: JsonObject; options: JsonObject; result: JsonObject | null };
+export type Detail = Execution & {
+  approval: Record<string, string> | null;
+  payload: JsonObject; options: JsonObject; result: JsonObject | null;
+};
 export type QueueHealth = {
   ready: number; oldest_ready_seconds: number; expired_leases: number;
   threshold_seconds: number; alert: boolean;

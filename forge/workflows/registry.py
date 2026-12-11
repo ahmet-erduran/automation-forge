@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import httpx
@@ -74,7 +74,7 @@ TEMPLATES = {
         pure(text.email),
         {"subject": "Refund request", "body": "I paid twice. Can you refund one payment?"},
         {},
-        "Summarize the email in the requested number of sentences.",
+        'Summarize the email in options.max_sentences sentences. Use the shape {"summary": string}.',
     ),
     "invoice": Template(
         "PDF invoice extraction",
@@ -92,7 +92,7 @@ TEMPLATES = {
         pure(text.ticket),
         {"title": "Production outage", "description": "The checkout service is broken."},
         {},
-        "Summarize the ticket in the requested number of sentences.",
+        'Summarize the ticket in options.max_sentences sentences. Use the shape {"summary": string}.',
     ),
     "report": Template(
         "Excel and CSV report",
@@ -147,7 +147,8 @@ TEMPLATES = {
         pure(text.meeting),
         {"text": "We decided to ship.\nAction: Pat will write notes."},
         {},
-        "Summarize the transcript and extract action_items and decisions as string arrays.",
+        "Summarize the transcript in options.max_sentences sentences. Use the shape "
+        '{"summary": string, "action_items": [string], "decisions": [string]}.',
     ),
     "document": Template(
         "Document to structured JSON",
@@ -156,7 +157,8 @@ TEMPLATES = {
         pure(text.document),
         {"text": "Account: Example Co\nReference: A-42"},
         {"keys": ["Account", "Reference"]},
-        "Extract fields for the requested keys as strings or null.",
+        "Extract the keys listed in options.keys as strings or null. Use the shape "
+        '{"fields": {key: string or null}}.',
     ),
 }
 
@@ -221,31 +223,38 @@ def run(
             "local_result": local,
         },
     )
-    return merge_completion(workflow, local, completion.data), completion
+    result, applied = merge_completion(workflow, local, completion.data)
+    return result, replace(completion, applied=applied)
 
 
 def merge_completion(
     workflow: str, local: dict[str, Any], proposed: dict[str, Any]
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], bool]:
+    """Merge recognized fields, and report whether the provider returned any of them."""
     result = local.copy()
+    applied = False
     if workflow in {"email", "ticket", "meeting"}:
         summary = proposed.get("summary")
         if isinstance(summary, str) and summary.strip():
             result["summary"] = summary.strip()[:2400]
+            applied = True
     if workflow == "meeting":
         for key in ("action_items", "decisions"):
             values = proposed.get(key)
             if isinstance(values, list) and all(isinstance(value, str) for value in values):
                 result[key] = [value[:250] for value in values[:20]]
+                applied = True
     if workflow == "invoice":
+        applied = any(key in proposed for key in local)
         for key in local:
             value = proposed.get(key)
             if isinstance(value, str) and value.strip():
                 result[key] = value.strip()[:120]
     if workflow == "document" and isinstance(proposed.get("fields"), dict):
+        applied = True
         fields = result["fields"].copy()
         for key, value in proposed["fields"].items():
             if key in fields and isinstance(value, str) and value.strip():
                 fields[key] = value.strip()[:2000]
         result.update(fields=fields, missing=[key for key, value in fields.items() if not value])
-    return result
+    return result, applied

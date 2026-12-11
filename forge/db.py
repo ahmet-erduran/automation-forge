@@ -101,7 +101,7 @@ class Execution(Base):
 
 Index("uq_execution_idempotency", Execution.requested_by, Execution.idempotency_key, unique=True)
 
-engine = create_engine(settings().database_url, pool_pre_ping=True)
+engine = create_engine(settings().database_url, pool_pre_ping=True, hide_parameters=True)
 Sessions = sessionmaker(engine, expire_on_commit=False)
 
 

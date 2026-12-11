@@ -116,7 +116,6 @@ class ExecutionView(BaseModel):
     redacted_at: datetime | None
     approved_by: str | None
     approved_at: datetime | None
-    approval: dict[str, Any] | None
     attempts: int
     error: str | None
     error_code: str | None
@@ -129,6 +128,7 @@ class ExecutionView(BaseModel):
 
 
 class ExecutionDetail(ExecutionView):
+    approval: dict[str, Any] | None
     payload: dict[str, Any]
     options: dict[str, Any]
     result: dict[str, Any] | None
