@@ -55,6 +55,7 @@ module = ["celery", "celery.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-ra"
 markers = ["services: exercises PostgreSQL, Redis, Celery and the HTTP stack"]
