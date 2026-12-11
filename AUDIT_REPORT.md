@@ -35,7 +35,7 @@ Two isolated Docker stacks ran the original and the fixed code with synthetic da
 | M4 | There is no command to disable an account or change its role. | Open. `password-reset` ends its sessions. |
 | M5 | A hostile PDF can still hold one of two worker slots for up to 120 s. | Open. Documented. |
 | M6 | API tokens last at most seven days, so scheduled n8n flows stop. The flows submit jobs and do not fetch results. | Open. The Turkish guide claimed otherwise and is corrected. |
-| M7 | CI does not run website, feeds, recovery or the command-line tool. | Open. The audit ran all of these except `retention` and `password-reset` by hand. |
+| M7 | CI does not run website, feeds, recovery or the command-line tool. | Open. The audit ran all of these by hand. |
 
 ## Low severity, open
 
@@ -50,7 +50,7 @@ Two isolated Docker stacks ran the original and the fixed code with synthetic da
 
 | Area | Result |
 | --- | --- |
-| Authentication and roles | Every data endpoint returned 401 without a session. Viewers and operators were refused configuration and approval. Passwords use scrypt and session tokens are stored hashed. |
+| Authentication and roles | Every endpoint except health, sign-in and the API docs returned 401 without a session. Viewers and operators were refused configuration and approval. Passwords use scrypt and session tokens are stored hashed. |
 | SSRF | Seven bypass attempts through `website`. Six were refused, covering other paths, plain HTTP, credentials, fragments, loopback and `file:`. An explicit `:443` is the same allowlisted address. Redirects are not followed. The allowlist trusts DNS, so a listed host that resolves to a private address would be fetched. |
 | Webhook delivery | The destination is fixed by the administrator and HTTPS only. |
 | Secrets | No key patterns, private files or current local passwords in Git history. |
