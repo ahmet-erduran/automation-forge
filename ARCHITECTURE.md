@@ -4,7 +4,7 @@
 flowchart LR
     Browser[React administration console] --> Proxy[Same-origin Nginx]
     N8N[n8n or API client] --> Proxy
-    Proxy --> API[FastAPI and RBAC]
+    Proxy -->|Private Unix socket| API[FastAPI and RBAC]
     API --> DB[(PostgreSQL)]
     API --> Redis[(Redis)]
     Beat[Celery Beat] --> Redis
@@ -26,6 +26,7 @@ flowchart LR
 - `forge/llm.py` adapts Gemini, OpenAI-compatible, Anthropic and Ollama HTTP protocols alongside the offline mock. `forge/adapters.py` implements bounded source reads and form delivery.
 - `forge/auth.py` uses scrypt for passwords and hashed opaque session tokens. Cookie writes require a same-origin custom header. API clients use bearer tokens. Roles enforce access at the API.
 - The dashboard uses build-time TypeScript checks and serves static assets through the same origin as the API. It avoids browser-side token storage and lets operators explicitly refresh job state.
+- In Compose, the dashboard proxy is the HTTP and TLS ingress. It replaces forwarding headers at that boundary and connects to FastAPI on a Unix socket shared only with the API container.
 
 ## State and consistency
 

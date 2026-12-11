@@ -31,6 +31,7 @@ Python 3.12.16 was installed into the workspace. A dependency audit prompted an 
 - [x] Fix the eight high-severity findings, with regression tests for the code changes. See the [audit report](AUDIT_REPORT.md).
 - [x] Run 85 fast tests, 5 Compose tests and 2 browser tests on the fixed build.
 - [x] Add a scripted demo, a tested recovery procedure and a [release checklist](docs/RELEASE_CHECKLIST.md).
+- [x] Restrict API ingress to the dashboard and its private Unix socket. Verify client-IP attribution, five HTTP and five HTTPS service tests, and two TLS browser tests.
 - [ ] Merge the audit branch, confirm CI on GitHub and tag `v0.1.0`.
 - [ ] Add a way to reject pending approvals and to disable accounts.
 - [ ] Run website and feed workflows through the worker in CI.

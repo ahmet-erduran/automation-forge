@@ -8,4 +8,5 @@ RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.28-alpine
 COPY dashboard/nginx.conf /etc/nginx/conf.d/default.conf
+COPY dashboard/nginx-http.conf /etc/nginx/forge/listener.conf
 COPY --from=build /src/dist /usr/share/nginx/html

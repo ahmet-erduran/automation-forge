@@ -63,16 +63,18 @@ services:
   api:
     <<: *forge
     build: .
-    # Only Nginx reaches this unpublished port, and it overwrites X-Forwarded-For.
-    # Without this, every client shares one sign-in limit.
-    command: ["uvicorn", "forge.api:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--forwarded-allow-ips", "*"]
+    # Nginx overwrites forwarded headers and is the only network-facing service
+    # with access to this socket. Uvicorn has no TCP listener in Compose.
+    command: ["uvicorn", "forge.api:app", "--uds", "/run/forge/api.sock", "--no-access-log", "--forwarded-allow-ips", "*"]
+    volumes:
+      - api-socket:/run/forge
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health/ready', timeout=4)"]
+      test: ["CMD", "python", "-c", "import httpx; client = httpx.Client(transport=httpx.HTTPTransport(uds='/run/forge/api.sock'), timeout=4); client.get('http://localhost/api/health/ready').raise_for_status()"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -111,6 +113,13 @@ services:
       dockerfile: dashboard/Dockerfile
     ports:
       - "${FORGE_BIND_HOST:-127.0.0.1}:${FORGE_PORT:-8080}:8080"
+    volumes:
+      - type: volume
+        source: api-socket
+        target: /run/forge
+        read_only: true
+        volume:
+          nocopy: true
     depends_on:
       api:
         condition: service_healthy
@@ -126,3 +135,4 @@ services:
 volumes:
   postgres-data:
   redis-data:
+  api-socket:

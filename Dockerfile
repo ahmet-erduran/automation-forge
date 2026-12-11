@@ -8,7 +8,8 @@ RUN uv sync --locked --no-dev --no-cache --python /usr/local/bin/python
 RUN apt-get update \
     && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-tur \
     && rm -rf /var/lib/apt/lists/*
-RUN groupadd --system forge && useradd --system --gid forge --create-home forge
+RUN groupadd --system forge && useradd --system --gid forge --create-home forge \
+    && install -d -o forge -g forge -m 0755 /run/forge
 COPY forge ./forge
 COPY alembic.ini ./
 COPY migrations ./migrations

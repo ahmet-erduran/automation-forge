@@ -68,6 +68,17 @@ jobs:
       - run: uv sync --locked
       - run: docker compose config --quiet
       - run: docker compose up -d --build --wait --wait-timeout 120
+      - name: Verify the API ingress boundary
+        run: |
+          docker compose exec -T worker python - <<'PY'
+          from pathlib import Path
+          from socket import socket
+
+          assert not Path('/run/forge/api.sock').exists()
+          with socket() as peer:
+              peer.settimeout(2)
+              assert peer.connect_ex(('api', 8000)) != 0, 'API unexpectedly listens on TCP'
+          PY
       - name: Provision test roles
         run: |
           for role in admin operator viewer; do

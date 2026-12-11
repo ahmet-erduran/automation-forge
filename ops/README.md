@@ -7,10 +7,10 @@ Run commands from the repository root. The base Compose stack is a loopback deve
 Provide a PEM full chain named `tls.crt` and its private key named `tls.key` in a private directory outside source control. Ensure the key is readable by the nginx container user with UID 101. Set `FORGE_TLS_DIR` to that directory in `.env`. The certificate must cover the DNS name or IP that connects to Forge, and clients must trust its issuing CA.
 
 ```sh
-docker compose -f compose.yaml -f compose.tls.yaml up -d --build --wait
+docker compose -f compose.yaml -f compose.tls.yaml up -d --build --wait --remove-orphans
 ```
 
-The overlay publishes only HTTPS on `FORGE_BIND_HOST:FORGE_TLS_PORT`, defaults to `127.0.0.1:8443`, and enforces Secure browser cookies. Check the externally used name with proper certificate verification. For a private issuing CA, install trust on authorized clients. Review network exposure, DNS, certificate renewal and per-client egress outside the Compose stack. Restart the `tls` service after rotation. Transport verification uses a normal CA chain and hostname validation.
+The overlay publishes only HTTPS on `FORGE_BIND_HOST:FORGE_TLS_PORT`, defaults to `127.0.0.1:8443`, and enforces Secure browser cookies. It requires Docker Compose 2.24.4 or later for the port override. The dashboard handles TLS, and `--remove-orphans` removes the separate TLS container left by an older overlay in the same project. Check the externally used name with proper certificate verification. For a private issuing CA, install trust on authorized clients. Review network exposure, DNS, certificate renewal and per-client egress outside the Compose stack. Restart the dashboard with the same Compose files after certificate rotation.
 
 For a trusted private webhook receiver or model server, mount its issuing CA into the worker container and set `FORGE_WORKER_CA_FILE` to the PEM bundle inside the worker. The bundle supplements standard TLS trust. The optional extra CA file is configured by the deployment operator.
 
@@ -36,7 +36,7 @@ A backup can contain approved webhooks that were still waiting when it was taken
    docker compose stop dashboard api worker scheduler monitor
    ```
 
-   With the TLS overlay, stop `tls` as well.
+   For deployments using the TLS overlay, pass both Compose files to the stop and start commands.
 
 2. Restore into a new database.
 
