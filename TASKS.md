@@ -23,3 +23,14 @@ Python 3.12.16 was installed into the workspace. A dependency audit prompted an 
 - [x] Run GitHub Actions on `forge-verification`. All three jobs passed in [run 48680132668](https://github.com/ahmet-erduran/automation-forge/actions/runs/48680132668).
 - [x] Verify the native Gemini adapter with one approved synthetic email on Gemini 3.1 Flash-Lite. The backend, dashboard and Compose jobs passed in [run 48684454857](https://github.com/ahmet-erduran/automation-forge/actions/runs/48684454857).
 - [x] Add a [Turkish handoff and demo guide](docs/TURKCE-REHBER.md) with setup, architecture and client onboarding steps.
+
+## v0.1.0 audit
+
+- [x] Reproduce the install and the original test results in an isolated stack.
+- [x] Run all ten workflows, OCR and the four n8n flows against synthetic local services.
+- [x] Fix the eight high-severity findings, with regression tests for the code changes. See the [audit report](AUDIT_REPORT.md).
+- [x] Run 85 fast tests, 5 Compose tests and 2 browser tests on the fixed build.
+- [x] Add a scripted demo, a tested recovery procedure and a [release checklist](docs/RELEASE_CHECKLIST.md).
+- [ ] Merge the audit branch, confirm CI on GitHub and tag `v0.1.0`.
+- [ ] Add a way to reject pending approvals and to disable accounts.
+- [ ] Run website and feed workflows through the worker in CI.

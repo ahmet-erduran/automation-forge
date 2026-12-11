@@ -4,8 +4,8 @@ Install Python 3.12, uv 0.13.9, Node.js 24 and Docker Compose v2. Run commands f
 
 ```sh
 uv sync --locked --python 3.12
-uv run ruff check forge migrations tests
-uv run ruff format --check forge migrations tests
+uv run ruff check forge migrations tests ops demo
+uv run ruff format --check forge migrations tests ops demo
 uv run mypy forge
 uv run pytest -m 'not services' --cov=forge
 npm --prefix dashboard ci --ignore-scripts

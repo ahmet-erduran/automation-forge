@@ -6,7 +6,7 @@ services:
       - ${FORGE_TLS_DIR:?set FORGE_TLS_DIR}/tls.crt:/run/test-tls/tls.crt:ro
 
   receiver:
-    image: automation-forge/backend:0.1.0
+    image: ${COMPOSE_PROJECT_NAME:-automation-forge}/backend:0.1.0
     pull_policy: never
     command: ["python", "/home/forge/https_receiver.py"]
     volumes:

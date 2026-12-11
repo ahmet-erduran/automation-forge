@@ -5,6 +5,8 @@ services:
 
   dashboard:
     ports: !reset []
+    volumes:
+      - ./ops/nginx-realip.conf:/etc/nginx/conf.d/realip.conf:ro
 
   tls:
     image: nginxinc/nginx-unprivileged:1.28-alpine

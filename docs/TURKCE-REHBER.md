@@ -21,10 +21,10 @@ Amaç, her iş için kullanıcı girişini, dosya almayı, arka planda çalışt
 
 ## 2. Sıfırdan kur
 
-Docker Desktop'ı aç. GitHub'daki özel depoya erişebilen bir Git oturumu kullan. PowerShell'de ayrı bir demo klasörüne klonla.
+Docker Desktop'ı aç. Depo özelse erişimi olan bir Git oturumu kullan. PowerShell'de ayrı bir demo klasörüne klonla.
 
 ```powershell
-git clone --branch forge-verification https://github.com/ahmet-erduran/automation-forge.git automation-forge-demo
+git clone https://github.com/ahmet-erduran/automation-forge.git automation-forge-demo
 Set-Location automation-forge-demo
 Copy-Item .env.example .env
 ```
@@ -45,6 +45,8 @@ docker compose ps
 [Kurulum ayrıntıları](../README.md) ve [işletim kılavuzu](../ops/README.md).
 
 ## 3. Beş dakikada göster
+
+Sunumdan önce `python demo/run.py` komutunu çalıştır. Yönetici parolasını sorar, sentetik verilerle dokuz işi dener ve her şey yolundaysa `9/9 passed` yazar. Port `8080` değilse önce `$env:FORGE_URL = "http://127.0.0.1:8081"` gibi kendi adresini ver. Dakika dakika akış için [demo planına](DEMO.md) bak.
 
 1. **Workflows → Email classification** seç. Hazır iade örneğini değiştirmeden **Run workflow** düğmesine bas.
 2. **Executions** ekranında satırın tamamlanmasını bekle. Gerekirse **Refresh**'e bas. **View → Result** altında `billing` kategorisini ve özeti göster. Çıktı, iade kararını verecek kişi veya bağlı süreç için veri sağlar.
@@ -75,7 +77,7 @@ docker compose ps
 | Toplantı özeti | Toplantı metni | Özet, kararlar ve yapılacak işler |
 | Dokümandan veri çıkarma | Belge metni ve alan adları | Seçili alanları içeren JSON |
 
-Varsayılan e-posta anahtar kelimeleri İngilizcedir. Türkçe kullanım için müşterinin örnek mesajlarına göre kategori kurallarını düzenleyebilirsin. Taranmış PDF'lerde uygulama görüntüdeki yazıyı Türkçe veya İngilizce OCR ile okuyabilir. Örnekler ve ayar alanları için [workflow kılavuzuna](WORKFLOWS.md) bak.
+Varsayılan e-posta anahtar kelimeleri İngilizcedir ve tam kelime olarak aranır. Örneğin `ödeme` kuralı `ödemeyi` kelimesini yakalamaz, bu yüzden ekli halleri de listeye yaz. Türkçe kullanım için müşterinin örnek mesajlarına göre kategori kurallarını düzenleyebilirsin. Taranmış PDF'lerde uygulama görüntüdeki yazıyı Türkçe veya İngilizce OCR ile okuyabilir. Örnekler ve ayar alanları için [workflow kılavuzuna](WORKFLOWS.md) bak.
 
 ## 5. Bir iş arka planda nasıl ilerler?
 
@@ -91,8 +93,8 @@ flowchart LR
 - **React panel** işleri, geçmişi ve onay ekranını gösterir. **FastAPI** kullanıcının yetkisini ve gelen veriyi kontrol eder.
 - **PostgreSQL** girdiyi, kullanılan ayarları ve sonucu saklar. **Alembic** veritabanı şemasındaki değişiklikleri sırayla uygular.
 - **Redis** arka plan işinin kimliğini taşır, **Celery** işi çalıştırır. Kesinti sonrası güvenli işler veritabanındaki kayıt üzerinden yeniden sıraya alınabilir. İki worker aynı işi alırsa kaydı koşullu olarak üstlenen ilerler.
-- **Yapay zekâ ihtiyaca göre eklenir.** E-posta kategorisini yerel kurallar belirler. Gemini, OpenAI uyumlu bir servis, Anthropic veya Ollama ile özet iyileştirilebilir. Gerçek modele veri gidecekse veya bir form dışarı gönderilecekse yönetici girdiyi ve hedefi kontrol edip iş için **Approve execution** düğmesine basar.
-- **n8n** bir olay olduğunda Forge'a veri iletebilir. Örneğin form geldiğinde işi başlatır, çalışma kimliğini alır ve sonuç hazır olduğunda tekrar API'ye sorar.
+- **Yapay zekâ ihtiyaca göre eklenir.** E-posta kategorisini yerel kurallar belirler. Gemini, OpenAI uyumlu bir servis, Anthropic veya Ollama ile özet iyileştirilebilir. Mock modunda özet, metnin ilk cümleleridir. Gerçek modele veri gidecekse veya bir form dışarı gönderilecekse yönetici girdiyi ve hedefi kontrol edip iş için **Approve execution** düğmesine basar.
+- **n8n** bir olay olduğunda Forge'a veri iletebilir. Hazır örnekler işi başlatır ve çalışma kimliğini alır. Sonucu geri almak için akışa `GET /api/executions/{id}` isteği yapan bir adım eklemen gerekir.
 
 [Mimari](../ARCHITECTURE.md), [kod okuma rehberi](../PROJECT_GUIDE.md) ve [n8n örnekleri](../n8n/README.md).
 
@@ -106,7 +108,17 @@ flowchart LR
 
 [Güvenlik adımları](../SECURITY.md) ve [işletim kılavuzu](../ops/README.md).
 
-## 7. Biri sorarsa ne dersin?
+## 7. Bilmen gereken sınırlar
+
+- Bekleyen bir onayı reddetme düğmesi yok. Onaylanmayan iş listede kalır ve veri saklama komutu onu temizlemez.
+- Hesap kapatma veya rol değiştirme komutu yok. `password-reset` hesabın açık oturumlarını sonlandırır.
+- API anahtarı en fazla yedi gün geçerli. Saatlik n8n akışlarında anahtarı yenilemen gerekir.
+- Fatura okuma, etiketli alanlarla çalışır. Farklı düzenlerde alan boş kalabilir, sonucu bir kişi kontrol etmeli.
+- Yük testi yapılmadı ve gerçek müşteri ortamında kullanılmadı.
+
+Tam liste [denetim raporunda](../AUDIT_REPORT.md).
+
+## 8. Biri sorarsa ne dersin?
 
 | Soru | Verebileceğin kısa cevap |
 | --- | --- |

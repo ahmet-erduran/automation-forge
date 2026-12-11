@@ -25,7 +25,7 @@ Uses the title and description for category scoring. Matches configured `urgent_
 
 ## Excel and CSV report (`report`)
 
-Creates a JSON report with row counts, headers and count, sum, minimum and maximum of each specified `numeric_columns` entry. Input formats are CSV text and base64-encoded `.xlsx` through `xlsx_base64`. For CSV, set `delimiter` to comma, semicolon, tab or pipe. Excel reads `sheet` or the first worksheet, using saved formula values. Set `max_rows` (default 5,000). Include 1–100 unique headers and consistent row widths. Invalid sheets, inconsistent rows and invalid/non-finite numeric values yield an error. Floating-point aggregates suit general reporting. For exact financial rounding, use a decimal-based business adapter.
+Creates a JSON report with row counts, headers and count, sum, minimum and maximum of each specified `numeric_columns` entry. Input formats are CSV text and base64-encoded `.xlsx` through `xlsx_base64`. For CSV, set `delimiter` to comma, semicolon, tab or pipe. Excel reads `sheet` or the first worksheet, using saved formula values. Blank rows are skipped, and cells outside the header columns are an error. Set `max_rows` (default 5,000). Include 1–100 unique headers and consistent row widths. Invalid sheets, inconsistent rows and invalid/non-finite numeric values yield an error. Floating-point aggregates suit general reporting. For exact financial rounding, use a decimal-based business adapter.
 
 - Input `{"format":"csv","csv_text":"team,revenue\nNorth,120\nSouth,85\n"}`
 - Options `{"numeric_columns":["revenue"]}`
@@ -33,7 +33,7 @@ Creates a JSON report with row counts, headers and count, sum, minimum and maxim
 
 ## Website change monitoring (`website`)
 
-List the exact trusted HTTPS URL in `FORGE_FETCH_URLS`. The default `visible_text=true` ignores head, script and style text, and normalizes whitespace. Set it to false to hash the response bytes. A successful job stores the SHA-256 baseline by source and normalization mode. Omit `previous_sha256` to use the last completed baseline. Provide an explicit previous digest to compare against an independent snapshot. A fetched page must be at most 1 MB. Use the n8n hourly flow for scheduled checks.
+List the exact trusted HTTPS URL in `FORGE_FETCH_URLS`. The default `visible_text=true` ignores head, script and style text, and normalizes whitespace. Set it to false to hash the response bytes, which is required for pages that build their text with JavaScript. A page without visible text fails with `source_no_text`. A successful job stores the SHA-256 baseline by source and normalization mode. Omit `previous_sha256` to use the last completed baseline. Provide an explicit previous digest to compare against an independent snapshot. A fetched page must be at most 1 MB. Use the n8n hourly flow for scheduled checks.
 
 - Input `{"url":"https://example.com/"}`
 - Output for a fixture whose response is exactly `abc` and has no prior baseline `{"url":"https://example.com/","sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","changed":null}`

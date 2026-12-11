@@ -265,7 +265,7 @@ def test_database_errors_hide_record_contents():
     assert "private-record" not in str(error.value)
 
 
-# H7 — ordinary email subjects exceed 80 characters
+# M1 — ordinary email subjects exceed 80 characters
 
 
 @pytest.mark.parametrize(("workflow", "field"), [("email", "subject"), ("ticket", "title")])

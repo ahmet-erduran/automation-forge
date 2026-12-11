@@ -2,11 +2,13 @@
 
 Automation Forge is an MIT-licensed, self-hosted toolkit for delivering business automations. It combines a FastAPI API, PostgreSQL, Celery and Redis, a React console, and n8n workflow examples. Each deployment serves a single client or trusted team.
 
-[Türkçe başlangıç ve sunum rehberi](docs/TURKCE-REHBER.md)
+It runs offline by default, using keyword rules, labeled-field extraction and local OCR. Language models are optional.
+
+[Five-minute demo](docs/DEMO.md) · [Türkçe başlangıç ve sunum rehberi](docs/TURKCE-REHBER.md)
 
 ## Quick start
 
-1. Install Docker with Compose v2. Copy `.env.example` to `.env` (`Copy-Item .env.example .env` on PowerShell, or `cp .env.example .env` on a POSIX shell).
+1. Install Docker with Compose v2. Clone this repository and open its folder. Copy `.env.example` to `.env` (`Copy-Item .env.example .env` on PowerShell, or `cp .env.example .env` on a POSIX shell).
 2. Set `POSTGRES_PASSWORD` to a unique alphanumeric value of at least 24 characters. Keep the default `FORGE_PROVIDER=mock` for offline operation.
 3. Start the stack and create an admin. Enter a unique passphrase of 14–128 characters when prompted.
 
@@ -15,7 +17,7 @@ Automation Forge is an MIT-licensed, self-hosted toolkit for delivering business
    docker compose exec api python -m forge.cli user-add admin --role admin
    ```
 
-4. Sign in at [http://127.0.0.1:8080](http://127.0.0.1:8080). Open **Workflows**, select **Email classification**, and run the example. Open **Executions**, refresh as needed, and view or download its result. The invoice and report editors also accept local file uploads.
+4. Sign in at [http://127.0.0.1:8080](http://127.0.0.1:8080). Open **Workflows**, select **Email classification**, and run the example. Open **Executions**, refresh as needed, and view or download its result. `python demo/run.py` checks nine synthetic jobs at once. The invoice and report editors also accept local file uploads.
 5. Open the [API docs](http://127.0.0.1:8080/docs), the [OpenAPI document](http://127.0.0.1:8080/openapi.json), or the [readiness endpoint](http://127.0.0.1:8080/api/health/ready).
 
 Run `docker compose logs -f api worker scheduler` to follow workflow events and `docker compose down` to stop the local stack while retaining database volumes. The application runs migrations before serving requests. On a persistent installation, back up PostgreSQL before upgrading.
@@ -69,6 +71,18 @@ The API returns 202 and an execution ID. Poll for the result. Idempotency keys a
 
 Set timeouts, retry count and output token limits through [the environment example](.env.example). Enter the provider's input and output prices in USD per million tokens to enable useful cost estimates. Prices default to zero and estimates use usage reported by the final provider response. A provider may bill timed-out or retried attempts separately. OpenAI-compatible servers must implement JSON object mode and accept `max_completion_tokens`. Select a compatible model before enabling production traffic.
 
+If a model reply has no usable fields, the job keeps its local result and shows `llm_ignored`. The reported tokens still count.
+
+## Limitations
+
+- Local summaries are the first sentences of the text. Categories match whole keywords, so `payment` does not match `payments`. Tune the keywords for each client.
+- Invoice extraction reads labeled English and Turkish fields. Other layouts return null and need review.
+- A pending approval can be approved but not rejected, and retention does not clear it.
+- There is no command to disable an account or change its role. `password-reset` ends its sessions.
+- API tokens last at most seven days, so a scheduled integration must renew its token.
+- The n8n examples submit jobs. They do not fetch results.
+- It has not been load tested or used in production.
+
 ## Project documentation
 
 - [Template usage, inputs and outputs](docs/WORKFLOWS.md)
@@ -76,4 +90,5 @@ Set timeouts, retry count and output token limits through [the environment examp
 - [Operations runbook for TLS, backups, retention and queue alerts](ops/README.md)
 - [Product requirements](PRD.md), [architecture](ARCHITECTURE.md), and [project guide](PROJECT_GUIDE.md)
 - [Development and quality checks](CONTRIBUTING.md), [security and deployment notes](SECURITY.md), [change history](CHANGELOG.md), [development tracker](TASKS.md), and [verification report](DEVELOPMENT_REPORT.md)
+- [Audit report](AUDIT_REPORT.md), [release checklist](docs/RELEASE_CHECKLIST.md), and [portfolio description](docs/PORTFOLIO.md)
 - [MIT license](LICENSE)

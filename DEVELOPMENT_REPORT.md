@@ -1,5 +1,7 @@
 # Automation Forge 0.1.0 development report
 
+> This is the original implementation report. The later [audit report](AUDIT_REPORT.md) has the current test results and known limitations.
+
 ## Delivered
 
 - Ten working templates for email, PDF invoices, support tickets, spreadsheet reports, website monitoring, feed aggregation, forms, lead qualification, meetings and document extraction. Each template has Pydantic input and configuration schemas, a synthetic example, documented outputs and automated coverage.

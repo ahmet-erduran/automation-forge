@@ -1,5 +1,6 @@
 x-forge: &forge
-  image: automation-forge/backend:0.1.0
+  # One tag per Compose project, so client stacks on the same host cannot replace each other.
+  image: ${COMPOSE_PROJECT_NAME:-automation-forge}/backend:0.1.0
   pull_policy: never
   environment:
     FORGE_DATABASE_URL: postgresql+psycopg://forge:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/forge
@@ -62,6 +63,9 @@ services:
   api:
     <<: *forge
     build: .
+    # Only Nginx reaches this unpublished port, and it overwrites X-Forwarded-For.
+    # Without this, every client shares one sign-in limit.
+    command: ["uvicorn", "forge.api:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--forwarded-allow-ips", "*"]
     depends_on:
       migrate:
         condition: service_completed_successfully

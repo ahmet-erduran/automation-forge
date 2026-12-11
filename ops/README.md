@@ -24,7 +24,39 @@ python ops/database.py restore ops/private/forge-2026-12-11.dump --database forg
 docker compose exec -T db psql -U forge -d forge_restore_check -c "SELECT version_num FROM alembic_version;"
 ```
 
-Prepare the destination directory before backing up. Restore accepts trusted archives and creates a new database. PostgreSQL refuses an existing target, and restore executes as a single transaction. A connection, archive or restore failure can leave the new empty target database. Inspect the restored schema and a representative execution before planning production promotion. Set the backup frequency and backup retention according to the deployment's recovery requirements. Redis is a dispatch broker, and PostgreSQL holds the durable execution records.
+Prepare the destination directory before backing up. Restore accepts trusted archives and creates a new database. PostgreSQL refuses an existing target, and restore executes as a single transaction. A connection, archive or restore failure can leave the new empty target database. Inspect the restored schema and a representative execution before promoting it. Set the backup frequency and backup retention according to the deployment's recovery requirements. Redis is a dispatch broker, and PostgreSQL holds the durable execution records.
+
+## Recover from a backup
+
+A backup can contain approved webhooks that were still waiting when it was taken and have since been delivered. Starting the stack on it would send them again. Close those jobs before starting. These commands were tested on 2026-12-11.
+
+1. Stop everything except the database. On a new host, run only `docker compose up -d --wait db`.
+
+   ```sh
+   docker compose stop dashboard api worker scheduler monitor
+   ```
+
+   With the TLS overlay, stop `tls` as well.
+
+2. Restore into a new database.
+
+   ```sh
+   python ops/database.py restore ops/private/forge-2026-12-11.dump --database forge_restored --confirm forge_restored
+   ```
+
+3. Close unfinished approved jobs and sign everyone out.
+
+   ```sh
+   docker compose exec -T db psql -U forge -d forge_restored -c "UPDATE executions SET status='failed', finished_at=now(), claim=NULL, error_code='outcome_unknown', error='Restored from backup. Check the receiver before resubmitting.' WHERE status IN ('queued','running') AND approved_at IS NOT NULL" -c "DELETE FROM logins"
+   ```
+
+4. Swap the databases. The old one is kept as `forge_before_restore`.
+
+   ```sh
+   docker compose exec -T db psql -U forge -d postgres -c "ALTER DATABASE forge RENAME TO forge_before_restore" -c "ALTER DATABASE forge_restored RENAME TO forge"
+   ```
+
+5. Start the stack with `docker compose up -d --wait`. Review jobs marked `outcome_unknown` against the receiver, then submit again only what is missing. Requests accepted after the backup are lost, including their idempotency keys.
 
 ## Data retention
 
