@@ -1,0 +1,23 @@
+# Development tracker
+
+- [x] Phase 1 — Inspect the empty workspace and choose the architecture and approval model.
+- [x] Phase 2 — Implement the API, persistence, worker, authentication, logging, provider contracts and migrations.
+- [x] Phase 3 — Implement and test all ten workflow templates. Import all four n8n examples in an isolated n8n container.
+- [x] Phase 4 — Implement the React administration dashboard. Verify the sign-in and execution flow in a browser.
+- [x] Phase 5 — Integrate and start the local Compose stack. Verify the health checks, PostgreSQL migrations, Redis and Celery execution.
+- [x] Phase 6 — Run quality and dependency checks, 45 fast Python tests, 4 Compose service tests, and 2 browser tests, including file import and export.
+- [x] Phase 7 — Complete documentation and record results and verification limits in [the development report](DEVELOPMENT_REPORT.md).
+
+Python 3.12.16 was installed into the workspace. A dependency audit prompted an upgrade of `pydantic-settings` from 2.14.1 to the patched 2.14.2 release.
+
+## Operational follow-up
+
+- [x] Implement OCR and verify English and Turkish image-only invoices using the Compose worker.
+- [x] Verify HTTPS with certificate validation, Secure cookies and an approved delivery to a loopback-only webhook receiver.
+- [x] Back up PostgreSQL, restore into a fresh test database, verify policy-gated redaction and observe a structured queue-delay warning.
+- [x] Run an approved workflow through each of the three API protocols backed by a real local Ollama model.
+- [x] Run 49 fast tests, 5 Compose tests, 2 Playwright tests over local TLS, dependency audits and actionlint.
+- [x] Back up and upgrade the local mock-mode dashboard without losing the original email record.
+- [ ] Obtain authorized hosted credentials and client destinations for production acceptance.
+- [x] Verify one approved HTTPS form delivery to a dedicated local n8n workflow.
+- [ ] Run GitHub Actions on the authorized `forge-verification` branch.

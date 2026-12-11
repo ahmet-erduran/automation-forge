@@ -1,0 +1,57 @@
+{
+  "name": "Automation Forge - Email sample",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "de201fa4-d921-4194-bfe4-b0c0352d6a10",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/api/workflows/email/executions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"input\":{\"subject\":\"Refund request\",\"body\":\"I paid twice. Can you refund one payment?\"}}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "9885f908-867b-44cf-86b2-29b58b7af142",
+      "name": "Submit to Automation Forge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Submit to Automation Forge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

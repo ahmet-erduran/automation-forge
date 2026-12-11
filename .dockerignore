@@ -1,0 +1,16 @@
+.git
+.env
+.venv
+.uv-cache
+.uv-python
+.npm-cache
+**/__pycache__
+**/node_modules
+**/dist
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+*.sqlite3
+ops/private/
+*.dump
+*.dump.partial

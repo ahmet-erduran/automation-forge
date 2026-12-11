@@ -1,0 +1,16 @@
+services:
+  worker:
+    environment:
+      FORGE_WORKER_CA_FILE: /run/test-tls/tls.crt
+    volumes:
+      - ${FORGE_TLS_DIR:?set FORGE_TLS_DIR}/tls.crt:/run/test-tls/tls.crt:ro
+
+  receiver:
+    image: automation-forge/backend:0.1.0
+    pull_policy: never
+    command: ["python", "/home/forge/https_receiver.py"]
+    volumes:
+      - ./tests/fixtures/https_receiver.py:/home/forge/https_receiver.py:ro
+      - ${FORGE_TLS_DIR:?set FORGE_TLS_DIR}:/run/test-tls:ro
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]

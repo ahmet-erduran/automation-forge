@@ -1,0 +1,66 @@
+{
+  "name": "Automation Forge - RSS aggregation",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "a4124c14-9330-49f3-9dfb-62e1a8e8500a",
+      "name": "Hourly Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/api/workflows/feeds/executions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { input: { urls: [\"https://www.w3.org/news/feed/\"] }, idempotency_key: \"feeds-w3c-\" + $now.toUTC().toFormat(\"yyyyLLddHH\") } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "f5edb2d0-d2df-44da-b424-f462947b1711",
+      "name": "Submit to Automation Forge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Hourly Trigger": {
+      "main": [
+        [
+          {
+            "node": "Submit to Automation Forge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

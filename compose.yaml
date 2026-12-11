@@ -1,0 +1,124 @@
+x-forge: &forge
+  image: automation-forge/backend:0.1.0
+  pull_policy: never
+  environment:
+    FORGE_DATABASE_URL: postgresql+psycopg://forge:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/forge
+    FORGE_REDIS_URL: redis://redis:6379/0
+    FORGE_SECURE_COOKIES: ${FORGE_SECURE_COOKIES:-false}
+    FORGE_SESSION_HOURS: ${FORGE_SESSION_HOURS:-12}
+    FORGE_LOGIN_ATTEMPTS_PER_MINUTE: ${FORGE_LOGIN_ATTEMPTS_PER_MINUTE:-10}
+    FORGE_PROVIDER: ${FORGE_PROVIDER:-mock}
+    FORGE_LLM_URL: ${FORGE_LLM_URL:-}
+    FORGE_LLM_MODEL: ${FORGE_LLM_MODEL:-}
+    FORGE_LLM_API_KEY: ${FORGE_LLM_API_KEY:-}
+    FORGE_LLM_TIMEOUT: ${FORGE_LLM_TIMEOUT:-15}
+    FORGE_LLM_RETRIES: ${FORGE_LLM_RETRIES:-2}
+    FORGE_LLM_MAX_TOKENS: ${FORGE_LLM_MAX_TOKENS:-800}
+    FORGE_INPUT_USD_PER_MILLION: ${FORGE_INPUT_USD_PER_MILLION:-0}
+    FORGE_OUTPUT_USD_PER_MILLION: ${FORGE_OUTPUT_USD_PER_MILLION:-0}
+    FORGE_FETCH_URLS: '${FORGE_FETCH_URLS:-[]}'
+    FORGE_FORM_WEBHOOK_URL: ${FORGE_FORM_WEBHOOK_URL:-}
+    FORGE_WORKER_CA_FILE: ${FORGE_WORKER_CA_FILE:-}
+    FORGE_RETENTION_DAYS: ${FORGE_RETENTION_DAYS:-90}
+    FORGE_QUEUE_ALERT_SECONDS: ${FORGE_QUEUE_ALERT_SECONDS:-60}
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  db:
+    image: postgres:17.9-alpine
+    environment:
+      POSTGRES_USER: forge
+      POSTGRES_DB: forge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forge -d forge"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 4s
+      timeout: 2s
+      retries: 15
+    restart: unless-stopped
+
+  migrate:
+    <<: *forge
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *forge
+    build: .
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health/ready', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  worker:
+    <<: *forge
+    command: ["celery", "-A", "forge.worker:celery", "worker", "--loglevel=INFO", "--concurrency=2"]
+    mem_limit: 1g
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduler:
+    <<: *forge
+    command: ["celery", "-A", "forge.worker:celery", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  monitor:
+    <<: *forge
+    command: ["python", "-m", "forge.cli", "queue-watch"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    ports:
+      - "${FORGE_BIND_HOST:-127.0.0.1}:${FORGE_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/api/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+volumes:
+  postgres-data:
+  redis-data:

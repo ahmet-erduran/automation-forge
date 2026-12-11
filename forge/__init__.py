@@ -1,0 +1,1 @@
+"""Automation Forge application package."""

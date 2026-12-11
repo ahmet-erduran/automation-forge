@@ -1,0 +1,64 @@
+{
+  "name": "Automation Forge - Form intake",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "automation-forge-form",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "67bfeb9e-6c34-4e9b-98c1-0cfae84f761a",
+      "name": "Form Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "2e187210-e6ce-4ba7-b9bb-215dda748abf"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/api/workflows/form/executions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { input: { form_id: $json.body.form_id, fields: $json.body.fields }, idempotency_key: $json.body.event_id } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "535fb277-305b-4372-9323-9cbc8e7706dd",
+      "name": "Submit to Automation Forge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Form Webhook": {
+      "main": [
+        [
+          {
+            "node": "Submit to Automation Forge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
