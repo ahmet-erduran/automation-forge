@@ -21,4 +21,5 @@ Python 3.12.16 was installed into the workspace. A dependency audit prompted an 
 - [ ] Obtain authorized hosted credentials and client destinations for production acceptance.
 - [x] Verify one approved HTTPS form delivery to a dedicated local n8n workflow.
 - [x] Run GitHub Actions on `forge-verification`. All three jobs passed in [run 48680132668](https://github.com/ahmet-erduran/automation-forge/actions/runs/48680132668).
-- [x] Verify the native Gemini adapter with one approved synthetic email on Gemini 3.1 Flash-Lite.
+- [x] Verify the native Gemini adapter with one approved synthetic email on Gemini 3.1 Flash-Lite. The backend, dashboard and Compose jobs passed in [run 48684454857](https://github.com/ahmet-erduran/automation-forge/actions/runs/48684454857).
+- [x] Add a [Turkish handoff and demo guide](docs/TURKCE-REHBER.md) with setup, architecture and client onboarding steps.

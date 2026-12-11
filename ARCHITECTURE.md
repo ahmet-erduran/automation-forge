@@ -12,7 +12,7 @@ flowchart LR
     Worker --> Redis
     Worker --> DB
     Worker --> Templates[Validated template registry]
-    Templates --> LLM[Mock, OpenAI-compatible, Anthropic, Ollama]
+    Templates --> LLM[Mock, Gemini, OpenAI-compatible, Anthropic, Ollama]
     Templates --> Sources[Allowlisted HTTPS website and feed sources]
     Worker --> Webhook[Approved form webhook]
 ```
@@ -23,7 +23,7 @@ flowchart LR
 - `forge/db.py` owns relational state through SQLAlchemy. Alembic migrations are the schema authority. SQLite is used for the fast suite. PostgreSQL backs Compose and the concurrent integration tests.
 - `forge/worker.py` handles scheduling handoff, atomic claims, retry delays, expiring leases and result persistence. Redis carries execution IDs. Business state and payloads stay in PostgreSQL.
 - `forge/workflows/` contains per-template schemas and processing. The registry describes input, settings, examples and whether a template can use the configured provider.
-- `forge/llm.py` adapts the three HTTP protocols and the offline mock. `forge/adapters.py` implements bounded source reads and form delivery.
+- `forge/llm.py` adapts Gemini, OpenAI-compatible, Anthropic and Ollama HTTP protocols alongside the offline mock. `forge/adapters.py` implements bounded source reads and form delivery.
 - `forge/auth.py` uses scrypt for passwords and hashed opaque session tokens. Cookie writes require a same-origin custom header. API clients use bearer tokens. Roles enforce access at the API.
 - The dashboard uses build-time TypeScript checks and serves static assets through the same origin as the API. It avoids browser-side token storage and lets operators explicitly refresh job state.
 

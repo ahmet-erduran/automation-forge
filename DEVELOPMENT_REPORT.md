@@ -20,7 +20,7 @@
 | Database | Upgrade, metadata comparison and downgrade tested on SQLite. PostgreSQL reported revision `0003` and no schema drift. An archive restored to a fresh test database |
 | Python quality | Ruff lint and format checks, plus mypy, passed |
 | Dashboard quality | TypeScript and the Vite production build passed |
-| CI workflow | Local actionlint and shell checks passed. GitHub-hosted backend, dashboard and Compose jobs passed on `forge-verification` in [run 48680132668](https://github.com/ahmet-erduran/automation-forge/actions/runs/48680132668) |
+| CI workflow | Local actionlint and shell checks passed. GitHub-hosted backend, dashboard and Compose jobs passed with Gemini included in [run 48684454857](https://github.com/ahmet-erduran/automation-forge/actions/runs/48684454857) |
 | Security | Locked Python and npm audits reported no known vulnerabilities. Ruff security rules and a targeted credential-pattern scan passed |
 | n8n | All four JSON files imported into local n8n 2.44.3. A separate n8n test workflow received exactly one approved HTTPS POST from Forge and recorded a successful execution |
 | Public read-only sources | The sample website returned a SHA-256 digest, and the canonical W3C feed returned 20 items through the worker adapters |

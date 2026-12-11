@@ -2,6 +2,8 @@
 
 Automation Forge is an MIT-licensed, self-hosted toolkit for delivering business automations. It combines a FastAPI API, PostgreSQL, Celery and Redis, a React console, and n8n workflow examples. Each deployment serves a single client or trusted team.
 
+[Türkçe başlangıç ve sunum rehberi](docs/TURKCE-REHBER.md)
+
 ## Quick start
 
 1. Install Docker with Compose v2. Copy `.env.example` to `.env` (`Copy-Item .env.example .env` on PowerShell, or `cp .env.example .env` on a POSIX shell).

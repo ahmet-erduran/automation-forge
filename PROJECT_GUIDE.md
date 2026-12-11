@@ -6,7 +6,7 @@ Start with the submit and approval routes in `forge/api.py`. They resolve the te
 
 Next, follow the `forge.dispatch` and `forge.execute` tasks in `forge/worker.py`. Dispatch scans PostgreSQL through an index on status and availability, sets a short publication reservation, and publishes only the execution ID to Redis. The worker uses an atomic state update with `RETURNING` to claim a lease. Result completion uses the claim as a condition. Worker restarts and repeated broker delivery therefore preserve the database as the authority.
 
-Finally, trace `HttpProvider.complete` in `forge/llm.py`. Adapters translate the common message into OpenAI-compatible chat completions, Anthropic messages or Ollama chat. Usage parsing yields a `Completion`. The template merges bounded and recognized fields into its local result. Malformed model text falls back to the local result while retaining known token counts. Errors in provider transport and envelopes become safe error codes. An approval records the intended provider, destination and model for the job.
+Finally, trace `HttpProvider.complete` in `forge/llm.py`. Adapters translate the common message into Gemini content generation, OpenAI-compatible chat completions, Anthropic messages or Ollama chat. Usage parsing yields a `Completion`. The template merges bounded and recognized fields into its local result. Malformed model text falls back to the local result while retaining known token counts. Errors in provider transport and envelopes become safe error codes. An approval records the intended provider, destination and model for the job.
 
 ## A concrete data flow
 
